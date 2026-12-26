@@ -36,6 +36,17 @@ SPDX-License-Identifier: CC0-1.0
   </provides>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.8.0" date="2026-12-26">
+      <description>
+        <p>Calendars can be made in Kalendar, and events are deleted with fewer clicks:</p>
+        <ul>
+          <li>Any number of calendars can be kept on this computer, each with a name and a color. The plus beside “Local Calendars” in the sidebar makes one, and so does a button in the settings</li>
+          <li>They are renamed with a right click on them in the sidebar, or in the settings, where they are also deleted</li>
+          <li>The calendar that opens from the clock in the panel shows their events by itself if it shows those of Kalendar already. If not, the dialog for a new calendar offers to hand them over; in the clock's settings, “PIM Events Plugin” has to be switched on and “Kalendar” ticked in it</li>
+          <li>An event can be deleted with a right click on it, and from the dialog that shows it. As before, this can be undone for a few seconds, and for an event that repeats, Kalendar asks which ones are meant</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.1" date="2026-11-26">
       <description>
         <p>Kalendar tidies up after itself in the system's calendars. Akonadi keeps a copy of a calendar as it was for every change another program makes to it, and never clears those away. For the calendars Kalendar changed, it now removes the copies that are older than 30 days, and always leaves the newest five.</p>
