@@ -16,8 +16,9 @@ Item {
 
     signal dateSelected(date date)
     signal newEventRequested(date start, bool allDay)
-    // Asks for the menu that a right click brings up.
-    signal menuRequested(date start, bool allDay)
+    // Asks for the menu that a right click brings up; @p event is the one
+    // that was clicked on, or null.
+    signal menuRequested(date start, bool allDay, var event)
     signal eventActivated(var event)
     signal dayActivated(date date)
 
@@ -35,6 +36,17 @@ Item {
 
     function addDays(date: date, days: int): date {
         return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days)
+    }
+
+    // The event that is shown at a place in @p item, or null. What else is
+    // there, such as the line for the present time, does not count.
+    function eventAt(item: Item, place: point): var {
+        for (const child of item.children) {
+            if (child instanceof EventChip && child.contains(child.mapFromItem(item, place))) {
+                return child.event
+            }
+        }
+        return null
     }
 
     function hourText(hour: int, use24Hour: bool): string {
@@ -171,7 +183,8 @@ Item {
                     }
                     TapHandler {
                         acceptedButtons: Qt.RightButton
-                        onTapped: view.menuRequested(allDayCell.date, true)
+                        onTapped: (point, button) => view.menuRequested(allDayCell.date, true,
+                            view.eventAt(allDayStrip, allDayStrip.mapFromItem(allDayCell, point.position)))
                     }
                     QQC2.ToolButton {
                         visible: allDayCell.more > 0
@@ -286,7 +299,8 @@ Item {
                         }
                         TapHandler {
                             acceptedButtons: Qt.RightButton
-                            onTapped: (point, button) => view.menuRequested(dayColumn.timeAt(point.position.y), false)
+                            onTapped: (point, button) => view.menuRequested(dayColumn.timeAt(point.position.y), false,
+                                view.eventAt(dayColumn, point.position))
                         }
 
                         Repeater {

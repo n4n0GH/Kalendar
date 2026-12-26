@@ -66,8 +66,10 @@ Kirigami.ApplicationWindow {
     }
 
     // What a right click on a day brings up; @p create makes the event there.
-    function showContextMenu(create: var): void {
+    // @p event is the one that was clicked on, or null.
+    function showContextMenu(create: var, event: var): void {
         contextMenu.create = create
+        contextMenu.event = event
         contextMenu.popup()
     }
 
@@ -92,6 +94,16 @@ Kirigami.ApplicationWindow {
 
     function editEvent(event: var): void {
         eventDialog.openFor(event)
+    }
+
+    // For one that repeats, asks first whether all of it is meant.
+    function requestDelete(event: var): void {
+        if (event.seriesRepeats) {
+            deleteRepeatingDialog.event = event
+            deleteRepeatingDialog.open()
+        } else {
+            deleteEvent(event, true)
+        }
     }
 
     function deleteEvent(event: var, wholeSeries: bool): void {
@@ -149,7 +161,7 @@ Kirigami.ApplicationWindow {
 
         selectedDate: root.selectedDate
         onDateChosen: date => root.selectedDate = date
-        onMenuRequested: date => root.showContextMenu(() => root.newEventOn(date))
+        onMenuRequested: date => root.showContextMenu(() => root.newEventOn(date), null)
         onNewCalendarRequested: root.newCalendar()
         onCalendarMenuRequested: (calendarId, name) => {
             calendarMenu.calendarId = calendarId
@@ -186,12 +198,28 @@ Kirigami.ApplicationWindow {
         id: contextMenu
 
         property var create: null
+        property var event: null
 
         QQC2.MenuItem {
             action: Kirigami.Action {
                 text: i18nc("@action:inmenu", "New Event…")
                 icon.name: "appointment-new"
                 onTriggered: contextMenu.create()
+            }
+        }
+        QQC2.MenuSeparator {
+            visible: deleteItem.visible
+        }
+        QQC2.MenuItem {
+            id: deleteItem
+
+            // Not for a day without an event there, or one that cannot be changed.
+            visible: contextMenu.event !== null && !contextMenu.event.readOnly
+            action: Kirigami.Action {
+                text: contextMenu.event?.seriesRepeats ? i18nc("@action:inmenu asks which ones of a repeating event", "Delete Event…")
+                    : i18nc("@action:inmenu", "Delete Event")
+                icon.name: "edit-delete"
+                onTriggered: root.requestDelete(contextMenu.event)
             }
         }
     }
@@ -218,20 +246,13 @@ Kirigami.ApplicationWindow {
         id: eventViewDialog
 
         onEditRequested: event => root.editEvent(event)
+        onDeleteRequested: event => root.requestDelete(event)
     }
 
     EventDialog {
         id: eventDialog
 
-        onDeleteRequested: event => {
-            if (event.seriesRepeats) {
-                // Asked only once the first dialog is gone: never two at a time.
-                deleteRepeatingDialog.event = event
-                deleteRepeatingDialog.open()
-            } else {
-                root.deleteEvent(event, true)
-            }
-        }
+        onDeleteRequested: event => root.requestDelete(event)
     }
 
     Kirigami.PromptDialog {

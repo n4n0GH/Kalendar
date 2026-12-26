@@ -7,15 +7,19 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
 // An event to read: what a click on it shows. Changing it is one step
-// further, so that nothing is changed by accident.
+// further, so that nothing is changed by accident. Deleting it can be taken
+// back; its button is at the other end from the others all the same.
 Kirigami.Dialog {
     id: dialog
 
     // The event, as the views hand it over.
     property var event: null
 
+    readonly property bool changeable: event !== null && !event.readOnly
+
     // Asked for; the dialog is closed by then.
     signal editRequested(var event)
+    signal deleteRequested(var event)
 
     readonly property string when: {
         if (event === null) {
@@ -67,11 +71,27 @@ Kirigami.Dialog {
     customFooterActions: Kirigami.Action {
         text: i18nc("@action:button", "Edit")
         icon.name: "document-edit"
-        visible: dialog.event !== null && !dialog.event.readOnly
+        visible: dialog.changeable
         onTriggered: {
             const event = dialog.event
             dialog.close()
             dialog.editRequested(event)
+        }
+    }
+
+    footerLeadingComponent: changeable ? deleteButton : null
+
+    Component {
+        id: deleteButton
+
+        QQC2.Button {
+            text: i18nc("@action:button", "Delete")
+            icon.name: "edit-delete"
+            onClicked: {
+                const event = dialog.event
+                dialog.close()
+                dialog.deleteRequested(event)
+            }
         }
     }
 

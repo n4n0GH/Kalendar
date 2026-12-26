@@ -17,8 +17,9 @@ Item {
     property int dayCount: 3
 
     signal newEventRequested(date date)
-    // Asks for the menu that a right click brings up.
-    signal menuRequested(date date)
+    // Asks for the menu that a right click brings up; @p event is the one
+    // that was clicked on, or null.
+    signal menuRequested(date date, var event)
     signal eventActivated(var event)
 
     // The column with the days, wide enough for the widest name.
@@ -103,7 +104,11 @@ Item {
                 }
                 TapHandler {
                     acceptedButtons: Qt.RightButton
-                    onTapped: view.menuRequested(day.date)
+                    onTapped: (point, button) => {
+                        const place = chips.mapFromItem(day, point.position)
+                        const chip = chips.childAt(place.x, place.y)
+                        view.menuRequested(day.date, chip instanceof EventChip ? chip.event : null)
+                    }
                 }
 
                 ColumnLayout {

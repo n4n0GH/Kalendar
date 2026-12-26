@@ -15,8 +15,9 @@ FocusScope {
     signal dateSelected(date date)
     signal stepRequested(int direction)
     signal newEventRequested(date date)
-    // Asks for the menu that a right click brings up.
-    signal menuRequested(date date)
+    // Asks for the menu that a right click brings up; @p event is the one
+    // that was clicked on, or null.
+    signal menuRequested(date date, var event)
     signal eventActivated(var event)
     // Asks to show one day in full, because not all its events fit here.
     signal dayActivated(date date)
@@ -165,10 +166,15 @@ FocusScope {
                         }
                         TapHandler {
                             acceptedButtons: Qt.RightButton
-                            onTapped: {
+                            onTapped: (point, button) => {
+                                // Before the day is selected, which may bring up another month.
+                                const place = week.mapFromItem(cell, point.position)
+                                const chip = week.childAt(place.x, place.y)
+                                const event = chip instanceof EventChip ? chip.event : null
+                                const date = cell.date
                                 view.forceActiveFocus()
-                                view.dateSelected(cell.date)
-                                view.menuRequested(cell.date)
+                                view.dateSelected(date)
+                                view.menuRequested(date, event)
                             }
                         }
 

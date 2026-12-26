@@ -143,6 +143,19 @@ its title bar, so they are also closed when the pointer leaves the
 window (`PointerWatcher` in `main.cpp`) and when the window is no longer the
 active one.
 
+## Deleting an event
+
+*Delete Event* is in the menu of a right click on an event, and *Delete* in
+the dialog that shows an event, at the other end from *Close* and *Edit*, and
+in the one that changes it. All of them end in `requestDelete()` of the
+window, which asks about an event that repeats whether all of it is meant;
+any other is deleted at once, and can be brought back for a few seconds.
+Events that cannot be changed have none of these.
+
+The day under the pointer handles the right click, also on an event, and
+looks up which event is there. A handler of the event's own would not keep
+the click from the day below it, and the menu would be asked for twice.
+
 ## QML conventions that bite
 
 - **Hand `Backend.revision` in as an argument.** `revision` goes up whenever
@@ -163,6 +176,10 @@ active one.
   window that also wraps makes Kirigami's dialog lay itself out in a loop.
   `EventViewDialog` gives its labels a small preferred width and lets long
   notes scroll in a place of their own.
+- **A `TapHandler` does not keep a click to itself.** What lies below gets it
+  too: the day below an event, and the calendar below the sidebar where the
+  window is narrow. Handle the click once and look up what was hit (the
+  views), or claim it with a `MouseArea` (the calendars in the sidebar).
 - **Closing an `InlineMessage` by its button cuts its `visible` binding.**
   Bind it again in `onVisibleChanged` if it is to come back.
 - **The reopening button of the sidebar is Kirigami's own.** It appears in the
