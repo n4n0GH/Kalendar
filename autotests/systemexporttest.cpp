@@ -203,6 +203,25 @@ private Q_SLOTS:
             // The file follows the calendar by itself.
             QCOMPARE(addEvent(engine, u"Cinema"_s, 13), QString());
             QTRY_VERIFY_WITH_TIMEOUT(contentsOf(file).contains("SUMMARY:Cinema"), 5000);
+
+            // So do the events of a calendar that is made later, without
+            // another agent: other programs need not be told of it.
+            QString work;
+            QCOMPARE(engine.addLocalCalendar(u"Work"_s, {}, &work), QString());
+            const QDateTime review(QDate(2026, 11, 16), QTime(10, 0));
+            QCOMPARE(engine.saveEvent({{u"collectionId"_s, work},
+                                       {u"summary"_s, u"Review"_s},
+                                       {u"start"_s, review},
+                                       {u"end"_s, review.addSecs(3600)},
+                                       {u"allDay"_s, false},
+                                       {u"repeat"_s, u"none"_s}}),
+                     QString());
+            QTRY_VERIFY_WITH_TIMEOUT(contentsOf(file).contains("SUMMARY:Review"), 5000);
+            QVERIFY(contentsOf(file).contains("SUMMARY:Cinema"));
+            QCOMPARE(m_manager.agents.size(), 1);
+            QVERIFY(engine.removeLocalCalendar(work));
+            QTRY_VERIFY_WITH_TIMEOUT(!contentsOf(file).contains("SUMMARY:Review"), 5000);
+            QVERIFY(contentsOf(file).contains("SUMMARY:Cinema"));
         }
         {
             // Kalendar is started again: it knows that the file is wanted, and

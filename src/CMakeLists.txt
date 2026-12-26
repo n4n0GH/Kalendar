@@ -63,6 +63,8 @@ ecm_target_qml_sources(kalendar SOURCES
     qml/ImportDialog.qml
     qml/SettingsPage.qml
     qml/AddAccountDialog.qml
+    qml/NewCalendarDialog.qml
+    qml/RenameCalendarDialog.qml
 )
 
 target_include_directories(kalendar PRIVATE ${CMAKE_BINARY_DIR} ${CMAKE_CURRENT_BINARY_DIR})

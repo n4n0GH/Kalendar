@@ -127,7 +127,7 @@ void Engine::setUndoPeriod(int milliseconds)
     m_undoPeriod = milliseconds;
 }
 
-QColor Engine::defaultColor(int index)
+const QList<QColor> &Engine::colors()
 {
     // Calendar colours are data, like the ones servers send; they are not
     // part of the colour scheme.
@@ -141,7 +141,25 @@ QColor Engine::defaultColor(int index)
         QColor(0xc9, 0xa0, 0x00),
         QColor(0x7f, 0x8c, 0x8d),
     };
-    return palette.at(index % palette.size());
+    return palette;
+}
+
+QColor Engine::defaultColor(int index)
+{
+    return colors().at(index % colors().size());
+}
+
+QColor Engine::unusedColor() const
+{
+    for (const QColor &color : colors()) {
+        const bool used = std::any_of(m_collections.cbegin(), m_collections.cend(), [&](const Collection &collection) {
+            return collection.color == color;
+        });
+        if (!used) {
+            return color;
+        }
+    }
+    return defaultColor(m_collections.size());
 }
 
 void Engine::nameAccounts()
@@ -368,6 +386,95 @@ void Engine::setCollectionEnabled(const QString &id, bool enabled)
     m_db.saveCollection(*found);
     Q_EMIT collectionsChanged();
     Q_EMIT eventsChanged();
+}
+
+QString Engine::localNameProblem(const QString &name, const QString &id) const
+{
+    if (name.isEmpty()) {
+        return i18nc("@info", "The calendar needs a name.");
+    }
+    // Where events are put, a name is all that tells them apart.
+    const bool taken = std::any_of(m_collections.cbegin(), m_collections.cend(), [&](const Collection &collection) {
+        return collection.accountId == LocalAccountId && collection.id != id && collection.name.compare(name, Qt::CaseInsensitive) == 0;
+    });
+    return taken ? i18nc("@info %1 is the name of a calendar", "There is a local calendar named “%1” already.", name) : QString();
+}
+
+QString Engine::addLocalCalendar(const QString &name, const QColor &color, QString *id)
+{
+    const QString wanted = name.simplified();
+    const QString problem = localNameProblem(wanted);
+    if (!problem.isEmpty()) {
+        return problem;
+    }
+    Collection collection;
+    collection.id = newId();
+    collection.accountId = LocalAccountId;
+    collection.url = QUrl(u"local:"_s + collection.id);
+    collection.name = wanted;
+    collection.color = color.isValid() ? color : unusedColor();
+    m_collections.append(collection);
+    m_db.saveCollection(collection);
+    m_state[collection.id].calendar = KCalendarCore::MemoryCalendar::Ptr::create(QTimeZone::systemTimeZone());
+    if (id) {
+        *id = collection.id;
+    }
+    Q_EMIT collectionsChanged();
+    return {};
+}
+
+QString Engine::renameLocalCalendar(const QString &id, const QString &name)
+{
+    Collection *found = findCollection(id);
+    if (!found) {
+        return i18nc("@info", "The calendar no longer exists.");
+    }
+    if (found->accountId != LocalAccountId) {
+        return i18nc("@info", "The calendar “%1” is named where it comes from.", found->name);
+    }
+    const QString wanted = name.simplified();
+    const QString problem = localNameProblem(wanted, id);
+    if (!problem.isEmpty() || found->name == wanted) {
+        return problem;
+    }
+    found->name = wanted;
+    m_db.saveCollection(*found);
+    Q_EMIT collectionsChanged();
+    // Each event says which calendar it is in.
+    Q_EMIT eventsChanged();
+    return {};
+}
+
+bool Engine::isRemovable(const QString &id) const
+{
+    const Collection *found = collection(id);
+    return found && found->accountId == LocalAccountId
+        && std::any_of(m_collections.cbegin(), m_collections.cend(), [&](const Collection &other) {
+               return other.accountId == LocalAccountId && other.id != id;
+           });
+}
+
+bool Engine::removeLocalCalendar(const QString &id)
+{
+    if (!isRemovable(id)) {
+        return false;
+    }
+    m_state.remove(id);
+    m_collections.removeIf([&](const Collection &collection) {
+        return collection.id == id;
+    });
+    m_db.removeCollection(id);
+    Q_EMIT collectionsChanged();
+    Q_EMIT eventsChanged();
+    return true;
+}
+
+int Engine::eventCount(const QString &id) const
+{
+    const auto state = m_state.constFind(id);
+    return state == m_state.cend() ? 0 : int(std::count_if(state->items.cbegin(), state->items.cend(), [](const Item &item) {
+        return item.shown;
+    }));
 }
 
 void Engine::reconcile(const QString &accountId, const QList<CalendarInfo> &calendars)

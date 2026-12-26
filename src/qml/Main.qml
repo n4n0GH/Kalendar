@@ -71,11 +71,12 @@ Kirigami.ApplicationWindow {
         contextMenu.popup()
     }
 
-    // The menu is drawn inside the window, which hears nothing of clicks on
-    // its title bar or on other windows. So it goes when the pointer leaves
+    // The menus are drawn inside the window, which hears nothing of clicks on
+    // its title bar or on other windows. So they go when the pointer leaves
     // the window (main.cpp tells) and when another window is worked in.
     function dismissMenu(): void {
         contextMenu.dismiss()
+        calendarMenu.dismiss()
     }
 
     onActiveChanged: {
@@ -106,6 +107,16 @@ Kirigami.ApplicationWindow {
         addAccountDialog.open()
     }
 
+    // Makes a calendar that is kept on this system only.
+    function newCalendar(): void {
+        newCalendarDialog.openNew()
+    }
+
+    // Gives one of those another name.
+    function renameCalendar(calendarId: string, name: string): void {
+        renameCalendarDialog.openFor(calendarId, name)
+    }
+
     // Asks for calendar files to import.
     function chooseFilesToImport(): void {
         importFileDialog.open()
@@ -114,7 +125,8 @@ Kirigami.ApplicationWindow {
     // Shows what the files hold and asks where their events are to go.
     function importFiles(files: list<url>): void {
         // Never two dialogs at a time: whatever was open gives way.
-        for (const open of [eventViewDialog, eventDialog, deleteRepeatingDialog, addAccountDialog, importDialog]) {
+        for (const open of [eventViewDialog, eventDialog, deleteRepeatingDialog, addAccountDialog, newCalendarDialog,
+            renameCalendarDialog, importDialog]) {
             open.close()
         }
         importDialog.openFor(files)
@@ -138,6 +150,12 @@ Kirigami.ApplicationWindow {
         selectedDate: root.selectedDate
         onDateChosen: date => root.selectedDate = date
         onMenuRequested: date => root.showContextMenu(() => root.newEventOn(date))
+        onNewCalendarRequested: root.newCalendar()
+        onCalendarMenuRequested: (calendarId, name) => {
+            calendarMenu.calendarId = calendarId
+            calendarMenu.name = name
+            calendarMenu.popup()
+        }
     }
 
     pageStack.initialPage: CalendarPage {
@@ -174,6 +192,24 @@ Kirigami.ApplicationWindow {
                 text: i18nc("@action:inmenu", "New Event…")
                 icon.name: "appointment-new"
                 onTriggered: contextMenu.create()
+            }
+        }
+    }
+
+    // For a calendar in the sidebar.
+    QQC2.Menu {
+        id: calendarMenu
+
+        property string calendarId
+        property string name
+
+        QQC2.MenuItem {
+            id: renameItem
+
+            action: Kirigami.Action {
+                text: i18nc("@action:inmenu", "Rename Calendar…")
+                icon.name: "edit-rename"
+                onTriggered: root.renameCalendar(calendarMenu.calendarId, calendarMenu.name)
             }
         }
     }
@@ -231,6 +267,14 @@ Kirigami.ApplicationWindow {
 
     AddAccountDialog {
         id: addAccountDialog
+    }
+
+    NewCalendarDialog {
+        id: newCalendarDialog
+    }
+
+    RenameCalendarDialog {
+        id: renameCalendarDialog
     }
 
     FileDialog {

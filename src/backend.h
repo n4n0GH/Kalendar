@@ -35,6 +35,8 @@ public:
         FirstOfAccountRole,
         /// Whether its events can only be looked at.
         ReadOnlyRole,
+        /// Whether it can be removed by itself: see Engine::isRemovable().
+        RemovableRole,
     };
 
     explicit CalendarListModel(Engine *engine, QObject *parent = nullptr);
@@ -86,6 +88,8 @@ class Backend : public QObject
     /// The calendars that events can be added to, each with id, name, color,
     /// accountName and source (where it is kept, such as "Local").
     Q_PROPERTY(QVariantList writableCalendars READ writableCalendars NOTIFY writableCalendarsChanged)
+    /// The colors to choose from for a new calendar.
+    Q_PROPERTY(QList<QColor> calendarColors READ calendarColors CONSTANT)
 
 public:
     /// Without @p system, the calendars of the system are left out.
@@ -109,6 +113,7 @@ public:
     bool isAdding() const;
     QString defaultCalendarId() const;
     QVariantList writableCalendars() const;
+    QList<QColor> calendarColors() const;
 
     /// See Engine. @p revision is not used: handing in the property of that
     /// name is what makes a binding ask again when events change.
@@ -133,6 +138,16 @@ public:
     /// manager, as paths or addresses relative to @p folder.
     void openFiles(const QStringList &files, const QString &folder);
     Q_INVOKABLE void setCalendarShown(const QString &id, bool shown);
+    /// Makes a calendar that is kept on this system only. Gives an error
+    /// message, or an empty string.
+    Q_INVOKABLE QString addLocalCalendar(const QString &name, const QColor &color);
+    /// Gives one of those another name. Gives an error message, or an empty string.
+    Q_INVOKABLE QString renameLocalCalendar(const QString &id, const QString &name);
+    /// Removes one of those for good, with its events.
+    Q_INVOKABLE void removeLocalCalendar(const QString &id);
+    /// A color for a new calendar that sets it apart from the others.
+    Q_INVOKABLE QColor unusedColor() const;
+    Q_INVOKABLE int eventCount(const QString &calendarId) const;
     Q_INVOKABLE void sync();
 
     /// The result arrives as accountAdded() or accountFailed().

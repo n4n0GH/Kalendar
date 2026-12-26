@@ -205,6 +205,53 @@ private Q_SLOTS:
         QCOMPARE(shown, u"<div>Hi<a>here</a><a>there</a></div>&lt;img src=x"_s);
     }
 
+    void listsLocalCalendars()
+    {
+        Engine engine;
+        QVERIFY(engine.open(m_dir.filePath(u"local.sqlite"_s)));
+        SecretStore secrets(true);
+        OnlineAccounts online(true);
+        Backend backend(&engine, &secrets, &online);
+        CalendarListModel *model = backend.calendars();
+        const auto removable = [model](int row) {
+            return model->data(model->index(row), CalendarListModel::RemovableRole).toBool();
+        };
+        QCOMPARE(model->rowCount(), 1);
+        QVERIFY(!removable(0));
+
+        QVERIFY(backend.calendarColors().contains(backend.unusedColor()));
+        QSignalSpy writable(&backend, &Backend::writableCalendarsChanged);
+        QCOMPARE(backend.addLocalCalendar(u"Work"_s, backend.calendarColors().at(3)), QString());
+        QVERIFY(!backend.addLocalCalendar(u"Work"_s, backend.calendarColors().at(4)).isEmpty());
+        QCOMPARE(writable.size(), 1);
+        QCOMPARE(model->rowCount(), 2);
+        QVERIFY(removable(0));
+        QVERIFY(removable(1));
+        QCOMPARE(model->data(model->index(1), CalendarListModel::NameRole).toString(), u"Work"_s);
+        QCOMPARE(model->data(model->index(1), CalendarListModel::ColorRole).value<QColor>(), backend.calendarColors().at(3));
+        QCOMPARE(model->data(model->index(1), CalendarListModel::AccountKindRole).toString(), u"local"_s);
+
+        // Events can go there at once, and it is no longer offered once it is gone.
+        const QVariantMap offered = backend.writableCalendars().last().toMap();
+        QCOMPARE(offered.value(u"name"_s).toString(), u"Work"_s);
+        const QString id = offered.value(u"id"_s).toString();
+        const QDateTime start(QDate(2026, 11, 12), QTime(14, 0));
+        QCOMPARE(backend.saveEvent({{u"collectionId"_s, id},
+                                    {u"summary"_s, u"Review"_s},
+                                    {u"start"_s, start},
+                                    {u"end"_s, start.addSecs(3600)},
+                                    {u"allDay"_s, false},
+                                    {u"repeat"_s, u"none"_s}}),
+                 QString());
+        QCOMPARE(backend.eventCount(id), 1);
+        QCOMPARE(backend.defaultCalendarId(), id);
+        backend.removeLocalCalendar(id);
+        QCOMPARE(model->rowCount(), 1);
+        QVERIFY(!removable(0));
+        QCOMPARE(backend.writableCalendars().size(), 1);
+        QCOMPARE(backend.defaultCalendarId(), engine.collections().first().id);
+    }
+
     void readsTimesAsTyped()
     {
         Engine engine;

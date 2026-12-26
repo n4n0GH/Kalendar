@@ -12,7 +12,8 @@ A simple calendar for KDE Plasma that works with online accounts.
 - An agenda of the next three or seven days, and week and month views.
 - Google Calendar, through the Google accounts the system is signed in to, and any service that offers CalDAV: Nextcloud,
   iCloud, Fastmail, Radicale, and others.
-- A calendar that is kept on this system only, so the app is usable from the first start.
+- Calendars that are kept on this system only: one from the first start, so the app is usable at once, and as many more
+  as wanted, each with a name and a colour.
 - The calendars other programs keep on this system: the calendar files that Akonadi shows, such as KOrganizer's, with
   to-dos on the day they are due. Events in them can be added and changed where Akonadi lets them be.
 - A lock in the sidebar on every calendar that can only be looked at.
@@ -66,7 +67,8 @@ build/bin/kalendar
 Kalendar can hand its events to the system: **Settings**, **Add to the System's Calendars**. The events of the
 calendars that are shown in Kalendar then become one calendar of Akonadi, named *Kalendar*, which KOrganizer and Merkuro
 show, and the calendar that opens from the clock in the panel too. For the clock, switch on Plasma's own plugin once:
-right-click the clock, **Configure Digital Clock…**, **Calendar**, and tick **PIM Events Plugin**.
+right-click the clock, **Configure Digital Clock…**, **Calendar**, tick **PIM Events Plugin**, and in
+its settings **Kalendar**. Calendars made in Kalendar later are then in the clock by themselves.
 
 The calendar can be looked at there, not changed, and follows Kalendar by itself. Events from servers are as fresh as
 Kalendar's last synchronization, so Kalendar has to run now and then. **Remove from the System's Calendars** takes it
@@ -148,7 +150,7 @@ in, the calendars of the system, the interface, and how to build, test and exten
 - Reminders, invitations and attendees, and tasks of one's own (to-dos of the system's calendars are shown).
 - Akonadi's calendars that are not files: those it fetches from servers, and birthdays from the address book.
 - Changing a single day of a repeating event (deleting one works, and days changed elsewhere are shown and can be edited).
-- Creating, renaming and recolouring calendars; they are taken as the server has them.
+- Recolouring calendars, and creating or renaming them on a server; those are taken as the server has them.
 - Fetching only what changed from Google: its calendars are read in full at every synchronization.
 - Translations: all text is marked for translation, but none exist so far.
 

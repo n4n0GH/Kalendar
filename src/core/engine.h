@@ -99,6 +99,26 @@ public:
     void removeAccount(const QString &id);
     void setCollectionEnabled(const QString &id, bool enabled);
 
+    /// Makes a calendar that is kept on this system only, next to the one
+    /// that is there from the start. It is shown, so its events are in the
+    /// file of setExportFile() too. Without a valid @p color it gets
+    /// unusedColor(). Gives an error message, or an empty string; @p id is
+    /// what the calendar is known by.
+    QString addLocalCalendar(const QString &name, const QColor &color = {}, QString *id = nullptr);
+    /// Gives a calendar that is kept on this system only another name; the
+    /// others are called what their server or the system calls them. Gives
+    /// an error message, or an empty string.
+    QString renameLocalCalendar(const QString &id, const QString &name);
+    /// Whether removeLocalCalendar() would remove it: a calendar kept on
+    /// this system only, unless it is the last of them, which stays so that
+    /// there is always a place for events.
+    bool isRemovable(const QString &id) const;
+    /// Removes a calendar that is kept on this system only. Its events are
+    /// nowhere else, so they are gone for good. Gives whether it was removed.
+    bool removeLocalCalendar(const QString &id);
+    /// How many events a calendar has, each counted once however often it repeats.
+    int eventCount(const QString &id) const;
+
     /// The calendar files the system shows (see Account::System), each with
     /// its name, its address (the file, or the folder of files) and whether
     /// the system lets it be changed. They become calendars, are read at
@@ -164,7 +184,12 @@ public:
     /// How long a deletion is held back from the server, in milliseconds.
     void setUndoPeriod(int milliseconds);
 
+    /// The colours calendars get that bring none of their own.
+    static const QList<QColor> &colors();
+    /// One of colors(), starting over after the last.
     static QColor defaultColor(int index);
+    /// The first of colors() that no calendar has, or if all are taken, one of them.
+    QColor unusedColor() const;
 
 Q_SIGNALS:
     void accountsChanged();
@@ -215,6 +240,9 @@ private:
     };
 
     void nameAccounts();
+    /// Why a calendar on this system cannot be called @p name; empty if it
+    /// can. The calendar @p id may be called that already.
+    QString localNameProblem(const QString &name, const QString &id = {}) const;
     void eraseAccount(const QString &id);
     Collection *findCollection(const QString &id);
     /// Gives whether events changed; @p error is set if the files could not be read.

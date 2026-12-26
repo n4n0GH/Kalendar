@@ -9,7 +9,8 @@ import org.kde.kirigami as Kirigami
 // A small month to jump to a day, and the calendars with a tick each to
 // show or hide their events, and a lock on those that cannot be changed, in
 // groups by account that can be folded away.
-// Accounts are added in the settings.
+// Calendars on this system are added and renamed here; accounts are added
+// in the settings, where calendars are also removed.
 Kirigami.GlobalDrawer {
     id: drawer
 
@@ -18,6 +19,10 @@ Kirigami.GlobalDrawer {
     signal dateChosen(date date)
     // Asks for the menu that a right click on a day brings up.
     signal menuRequested(date date)
+    // Asks for a new calendar on this system.
+    signal newCalendarRequested()
+    // Asks for the menu that a right click on a calendar on this system brings up.
+    signal calendarMenuRequested(string calendarId, string name)
 
     // Put away by the user, to have all the room for the calendar.
     property bool collapsed: false
@@ -155,6 +160,20 @@ Kirigami.GlobalDrawer {
                                 elide: Text.ElideRight
                                 Accessible.ignored: true
                             }
+                            QQC2.ToolButton {
+                                visible: row.accountKind === "local"
+                                // No higher than the names of the other accounts.
+                                Layout.topMargin: -Kirigami.Units.smallSpacing
+                                Layout.bottomMargin: -Kirigami.Units.smallSpacing
+                                text: i18nc("@action:button", "New Calendar…")
+                                icon.name: "list-add"
+                                display: QQC2.AbstractButton.IconOnly
+                                onClicked: drawer.newCalendarRequested()
+
+                                QQC2.ToolTip.text: text
+                                QQC2.ToolTip.visible: hovered
+                                QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            }
                             Kirigami.Icon {
                                 implicitWidth: Kirigami.Units.iconSizes.small
                                 implicitHeight: Kirigami.Units.iconSizes.small
@@ -170,6 +189,20 @@ Kirigami.GlobalDrawer {
                         visible: !row.isFolded
                         text: row.name
                         onToggled: Backend.setCalendarShown(row.calendarId, checked)
+
+                        // Takes the click for itself, which a TapHandler does
+                        // not: where the sidebar lies over the calendar, the
+                        // day below would bring up its menu as well.
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: {
+                                // The other calendars are named where they come from.
+                                if (row.accountKind === "local") {
+                                    drawer.calendarMenuRequested(row.calendarId, row.name)
+                                }
+                            }
+                        }
 
                         // Ticking sets "checked" itself; this keeps it following the calendar.
                         Binding {

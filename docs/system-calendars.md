@@ -214,7 +214,10 @@ database, that the engine keeps from then on (`exportedCalendar()`,
   the same events.
 
 One calendar for all of them, rather than one per calendar of Kalendar's:
-Akonadi runs a process for every calendar file it shows.
+Akonadi runs a process for every calendar file it shows, and Plasma's clock
+shows only the calendars that are ticked in its settings. A calendar that is
+made in Kalendar later is therefore in the clock by itself, once *Kalendar*
+is ticked there.
 
 ### The calendar: SystemExport
 
@@ -245,8 +248,10 @@ again (`removeAgentInstance`).
 
 Plasma shows Akonadi's calendars in the calendar of the clock with a plugin
 of its own, *PIM Events Plugin* from kdepim-addons, which is switched on in
-the clock's settings under *Calendar*. The settings page says so once the
-events are handed over.
+the clock's settings under *Calendar*, and in which the calendars to show are
+ticked (`calendars` in the group `PIMEventsPlugin` of `plasmashellrc`, by
+Akonadi's numbers for them). The settings page says so once the events are
+handed over, and so does the dialog for a new calendar before.
 
 Kalendar used to bring a plugin of its own for the clock, built into the
 system's Plasma from the app's side, which took a login script to install

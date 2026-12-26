@@ -7,8 +7,8 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kirigami.delegates as KD
 
-// What can be set up: the accounts calendars come from, how the calendar
-// looks, and whether other calendar programs get to show the events.
+// What can be set up: the accounts calendars come from, the calendars on
+// this system, how the calendar looks, and whether other calendar programs get to show the events.
 Kirigami.ScrollablePage {
     id: page
 
@@ -43,7 +43,7 @@ Kirigami.ScrollablePage {
     }
 
     // As in System Settings: choices are tried out above and only kept by
-    // "Apply". Accounts and what the system is handed are things done, and done at once.
+    // "Apply". Accounts, calendars and what the system is handed are things done, and done at once.
     footer: ColumnLayout {
         spacing: 0
 
@@ -89,6 +89,33 @@ Kirigami.ScrollablePage {
             onTriggered: {
                 Backend.removeAccount(removeDialog.account.id)
                 removeDialog.close()
+            }
+        }
+    }
+
+    // Asked first, unlike for an event: there is no server to get it back from.
+    Kirigami.PromptDialog {
+        id: deleteCalendarDialog
+
+        property string calendarId
+        property string name
+        property int events: 0
+
+        title: i18nc("@title:window", "Delete Calendar")
+        subtitle: events === 0
+            ? i18nc("@info %1 is the name of a calendar", "“%1” will be deleted. It holds no events.", name)
+            : i18ncp("@info %2 is the name of a calendar",
+                "“%2” and the event in it will be deleted. They are kept on this system only and cannot be brought back.",
+                "“%2” and the %1 events in it will be deleted. They are kept on this system only and cannot be brought back.", events, name)
+        dialogType: Kirigami.PromptDialog.Warning
+        standardButtons: Kirigami.Dialog.Cancel
+
+        customFooterActions: Kirigami.Action {
+            text: i18nc("@action:button", "Delete")
+            icon.name: "edit-delete"
+            onTriggered: {
+                Backend.removeLocalCalendar(deleteCalendarDialog.calendarId)
+                deleteCalendarDialog.close()
             }
         }
     }
@@ -147,6 +174,73 @@ Kirigami.ScrollablePage {
                 text: i18nc("@action:button", "Add Account…")
                 icon.name: "list-add"
                 onClicked: applicationWindow().addAccount()
+            }
+        }
+
+        Kirigami.Separator {
+            Kirigami.FormData.isSection: true
+            Kirigami.FormData.label: i18nc("@title:group the calendars kept on this system only", "Local Calendars")
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            Layout.preferredWidth: Kirigami.Units.gridUnit * 20
+            spacing: Kirigami.Units.smallSpacing
+
+            Repeater {
+                model: Backend.calendars
+
+                RowLayout {
+                    id: calendarRow
+
+                    required property string calendarId
+                    required property string name
+                    required property color calendarColor
+                    required property string accountKind
+                    required property bool removable
+
+                    Layout.fillWidth: true
+                    visible: accountKind === "local"
+                    spacing: Kirigami.Units.smallSpacing
+
+                    CalendarLabel {
+                        Layout.fillWidth: true
+                        name: calendarRow.name
+                        calendarColor: calendarRow.calendarColor
+                    }
+                    QQC2.ToolButton {
+                        text: i18nc("@action:button", "Rename Calendar…")
+                        icon.name: "edit-rename"
+                        display: QQC2.AbstractButton.IconOnly
+                        onClicked: applicationWindow().renameCalendar(calendarRow.calendarId, calendarRow.name)
+
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered || pressed
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    }
+                    QQC2.ToolButton {
+                        // The last one stays, so that there is a place for events.
+                        visible: calendarRow.removable
+                        text: i18nc("@action:button", "Delete Calendar…")
+                        icon.name: "edit-delete"
+                        display: QQC2.AbstractButton.IconOnly
+                        onClicked: {
+                            deleteCalendarDialog.calendarId = calendarRow.calendarId
+                            deleteCalendarDialog.name = calendarRow.name
+                            deleteCalendarDialog.events = Backend.eventCount(calendarRow.calendarId)
+                            deleteCalendarDialog.open()
+                        }
+
+                        QQC2.ToolTip.text: text
+                        QQC2.ToolTip.visible: hovered || pressed
+                        QQC2.ToolTip.delay: Kirigami.Units.toolTipDelay
+                    }
+                }
+            }
+            QQC2.Button {
+                text: i18nc("@action:button", "New Calendar…")
+                icon.name: "list-add"
+                onClicked: applicationWindow().newCalendar()
             }
         }
 
@@ -241,7 +335,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             Layout.maximumWidth: Kirigami.Units.gridUnit * 20
             text: SystemExport.shown
-                ? i18nc("@info", "The events of the calendars that are shown here are among the system’s calendars, as a calendar named “Kalendar” that can only be looked at. KOrganizer and Merkuro show it, and so does the calendar that opens from the clock in the panel, once “PIM Events Plugin” is switched on in the clock’s settings, under “Calendar”.")
+                ? i18nc("@info", "The events of the calendars that are shown here are among the system’s calendars, as a calendar named “Kalendar” that can only be looked at. KOrganizer and Merkuro show it, and so does the calendar that opens from the clock in the panel, once “PIM Events Plugin” is switched on in the clock’s settings, under “Calendar”, and “Kalendar” is ticked there.")
                 : i18nc("@info", "Hands the events of the calendars that are shown here to Akonadi, from which KOrganizer, Merkuro and the calendar that opens from the clock in the panel take what they show. There they can be looked at; they are changed here.")
             wrapMode: Text.WordWrap
             opacity: 0.75

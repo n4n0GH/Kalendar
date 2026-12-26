@@ -130,6 +130,105 @@ private Q_SLOTS:
         QVERIFY(engine.occurrences(QDate(2026, 1, 1), QDate(2026, 12, 31)).isEmpty());
     }
 
+    void addsAndRemovesLocalCalendars()
+    {
+        const QDateTime start(QDate(2026, 11, 12), QTime(14, 0));
+        const QDate first(2026, 11, 1);
+        const QDate last(2026, 11, 30);
+        QString work;
+        QString personal;
+        {
+            Engine engine;
+            QVERIFY(engine.open(m_dir.filePath(u"test.sqlite"_s)));
+            personal = engine.collections().first().id;
+            // The one that is there from the start stays while it is the only one.
+            QVERIFY(!engine.isRemovable(personal));
+            QVERIFY(!engine.removeLocalCalendar(personal));
+
+            QSignalSpy changed(&engine, &Engine::collectionsChanged);
+            QCOMPARE(engine.addLocalCalendar(u" Work  "_s, {}, &work), QString());
+            QCOMPARE(changed.size(), 1);
+            QCOMPARE(engine.collections().size(), 2);
+            const Collection *added = engine.collection(work);
+            QVERIFY(added);
+            QCOMPARE(added->name, u"Work"_s);
+            QCOMPARE(engine.account(added->accountId)->type, Account::Local);
+            QVERIFY(added->enabled);
+            QVERIFY(!added->readOnly);
+            // Without a color, one that sets it apart.
+            QVERIFY(added->color.isValid());
+            QVERIFY(added->color != engine.collection(personal)->color);
+            QVERIFY(added->url != engine.collection(personal)->url);
+
+            // Without a name, or with one that is taken, nothing is made.
+            QVERIFY(!engine.addLocalCalendar(u"  "_s).isEmpty());
+            QVERIFY(!engine.addLocalCalendar(u"work"_s).isEmpty());
+            QCOMPARE(engine.collections().size(), 2);
+            QCOMPARE(changed.size(), 1);
+
+            // Another name, also one that only differs in its case; but
+            // none that is empty or taken.
+            QSignalSpy events(&engine, &Engine::eventsChanged);
+            QCOMPARE(engine.renameLocalCalendar(work, u" job "_s), QString());
+            QCOMPARE(engine.collection(work)->name, u"job"_s);
+            QCOMPARE(changed.size(), 2);
+            QCOMPARE(events.size(), 1);
+            QCOMPARE(engine.renameLocalCalendar(work, u"Job"_s), QString());
+            QCOMPARE(engine.collection(work)->name, u"Job"_s);
+            QCOMPARE(engine.renameLocalCalendar(work, u"Job"_s), QString());
+            QCOMPARE(changed.size(), 3);
+            QVERIFY(!engine.renameLocalCalendar(work, u" "_s).isEmpty());
+            QVERIFY(!engine.renameLocalCalendar(work, engine.collection(personal)->name.toUpper()).isEmpty());
+            QVERIFY(!engine.renameLocalCalendar(u"gone"_s, u"Else"_s).isEmpty());
+            QCOMPARE(engine.collection(work)->name, u"Job"_s);
+            QCOMPARE(changed.size(), 3);
+            // The system's are called what the system calls them.
+            engine.setSystemCalendars({systemCalendar(m_dir.filePath(u"named.ics"_s), u"Shared"_s)});
+            const QString shared = engine.collections().last().id;
+            QVERIFY(!engine.renameLocalCalendar(shared, u"Mine"_s).isEmpty());
+            QCOMPARE(engine.collection(shared)->name, u"Shared"_s);
+            engine.setSystemCalendars({});
+
+            QVariantMap data = eventData(engine, u"Review"_s, start, start.addSecs(3600));
+            QCOMPARE(engine.saveEvent(data), QString());
+            data.insert(u"collectionId"_s, work);
+            data.insert(u"repeat"_s, u"weekly"_s);
+            QCOMPARE(engine.saveEvent(data), QString());
+            QCOMPARE(engine.eventCount(work), 1);
+            QCOMPARE(engine.pendingChanges(), 0);
+        }
+        {
+            // All of it is there at the next start.
+            Engine engine;
+            QVERIFY(engine.open(m_dir.filePath(u"test.sqlite"_s)));
+            QCOMPARE(engine.collections().size(), 2);
+            QVERIFY(engine.collection(work));
+            QCOMPARE(engine.collection(work)->name, u"Job"_s);
+            QCOMPARE(engine.occurrences(first, last).size(), 4);
+            QVERIFY(engine.isRemovable(work));
+            QVERIFY(engine.isRemovable(personal));
+
+            // It goes with its events, and only those; a deletion in it
+            // that could still be taken back comes to nothing.
+            const QString href = engine.occurrences(first, last).last().href;
+            QCOMPARE(engine.occurrences(first, last).last().collectionId, work);
+            engine.setUndoPeriod(50);
+            const int token = engine.deleteEvent(work, href, {}, true);
+            QVERIFY(token != 0);
+            QCOMPARE(engine.eventCount(work), 0);
+            QVERIFY(engine.removeLocalCalendar(work));
+            engine.undo(token);
+            QTest::qWait(100);
+            QVERIFY(!engine.collection(work));
+            QCOMPARE(engine.occurrences(first, last).size(), 1);
+            QVERIFY(!engine.isRemovable(personal));
+        }
+        Engine engine;
+        QVERIFY(engine.open(m_dir.filePath(u"test.sqlite"_s)));
+        QCOMPARE(engine.collections().size(), 1);
+        QCOMPARE(engine.occurrences(first, last).size(), 1);
+    }
+
     void createsChangesAndKeeps()
     {
         const QDateTime start(QDate(2026, 11, 12), QTime(14, 0));

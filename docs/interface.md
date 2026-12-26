@@ -32,17 +32,17 @@ toolbar holds the buttons to move about instead (`titleDelegate` in
 `CalendarPage.qml`).
 
 Settings and About are pushed as layers on the page stack. Dialogs
-(`EventViewDialog`, `EventDialog`, `AddAccountDialog`, `ImportDialog`) are
-created once in `Main.qml` and opened through functions of the window:
+(`EventViewDialog`, `EventDialog`, `AddAccountDialog`, `NewCalendarDialog`,
+`RenameCalendarDialog`, `ImportDialog`) are created once in `Main.qml` and opened through functions of the window:
 `showEvent()`, `editEvent()`, `newEvent()`, `newEventAt()`, `addAccount()`,
-`importFiles()`.
+`newCalendar()`, `renameCalendar()`, `importFiles()`.
 
 ## Files
 
 | File | What it is |
 | --- | --- |
 | `Main.qml` | The window: state, dialogs, the functions pages call |
-| `Sidebar.qml` | The global drawer: small month, calendars in groups by account (the system's among them) that fold away, a lock on those that cannot be changed, the bar that shows fetching |
+| `Sidebar.qml` | The global drawer: small month, calendars in groups by account (the system's among them) that fold away, a lock on those that cannot be changed, the button for a new local calendar, the bar that shows fetching |
 | `MiniMonth.qml` | The small month, with a dot on days that have events (`Backend.busyDays()`), and week numbers if wanted |
 | `CalendarPage.qml` | The one page: toolbar, and the view for the mode |
 | `MonthView.qml` | Six weeks, each laid out by `Backend.weekLayout()` |
@@ -56,7 +56,28 @@ created once in `Main.qml` and opened through functions of the window:
 | `CalendarBox.qml` | Choosing the calendar events go to |
 | `ImportDialog.qml` | What calendar files hold, and where their events are to go |
 | `AddAccountDialog.qml` | Adding an account |
-| `SettingsPage.qml` | Accounts, how the calendar looks, handing the events to other calendar programs |
+| `NewCalendarDialog.qml` | Making a calendar on this system |
+| `RenameCalendarDialog.qml` | Giving one another name |
+| `SettingsPage.qml` | Accounts, the calendars on this system, how the calendar looks, handing the events to other calendar programs |
+
+## Calendars on this system
+
+*New Calendar…* is beside *Local Calendars* in the sidebar and in the
+settings; both open `NewCalendarDialog`. A calendar has a name, which no
+other local calendar has, and one of the colours of `Engine::colors()`; the
+first that no calendar uses is suggested. `Engine::addLocalCalendar()` makes
+it. The dialog also says whether the events reach the calendar of Plasma's
+clock, and offers to hand them over if they do not yet (see [The calendars of
+the system](system-calendars.md#handing-kalendars-events-to-the-system)).
+
+Local calendars are renamed from the menu of a right click on them in the
+sidebar, or in the settings. The others have no such menu: they are called
+what their server or Akonadi calls them, which is taken over at every
+synchronization.
+
+Local calendars are deleted in the settings, after a question: there is no
+server to get their events back from. The last one stays, so that there is
+always a place for events.
 
 ## Importing calendar files
 
@@ -116,8 +137,9 @@ makes one where it was: on a day in the month and in the agenda, at a
 time in the week. A right click in any view brings up a menu with *New
 Event…* for the same place, and so does a right click on a day of the small
 month in the sidebar (`menuRequested()` of the views, `showContextMenu()` in
-`Main.qml`). The menu is drawn inside the window, which hears nothing of
-clicks on its title bar, so it is also closed when the pointer leaves the
+`Main.qml`). That menu and the one of the calendars
+in the sidebar are drawn inside the window, which hears nothing of clicks on
+its title bar, so they are also closed when the pointer leaves the
 window (`PointerWatcher` in `main.cpp`) and when the window is no longer the
 active one.
 
@@ -161,8 +183,8 @@ region until the user chooses.
 
 `SettingsPage` works like System Settings: its controls change properties of
 the page only, *Apply* writes them, *Cancel* and the back arrow forget them.
-Adding and removing accounts and handing the events to the system are things
-done, not settings, and happen at once.
+Adding and removing accounts and local calendars, and handing the events to
+the system, are things done, not settings, and happen at once.
 
 Times of day are written by `Backend::formatTime()` everywhere, which takes
 the format of the user's language and makes it count to 24 or twice to 12.

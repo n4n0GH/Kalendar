@@ -117,6 +117,8 @@ QVariant CalendarListModel::data(const QModelIndex &index, int role) const
     }
     case ReadOnlyRole:
         return collection->readOnly;
+    case RemovableRole:
+        return m_engine->isRemovable(collection->id);
     }
     return {};
 }
@@ -133,6 +135,7 @@ QHash<int, QByteArray> CalendarListModel::roleNames() const
         {AccountKindRole, "accountKind"},
         {FirstOfAccountRole, "firstOfAccount"},
         {ReadOnlyRole, "readOnly"},
+        {RemovableRole, "removable"},
     };
 }
 
@@ -279,6 +282,11 @@ QVariantList Backend::writableCalendars() const
         }
     }
     return result;
+}
+
+QList<QColor> Backend::calendarColors() const
+{
+    return Engine::colors();
 }
 
 QString Backend::defaultCalendarId() const
@@ -440,6 +448,31 @@ void Backend::undo(int token)
 void Backend::setCalendarShown(const QString &id, bool shown)
 {
     m_engine->setCollectionEnabled(id, shown);
+}
+
+QString Backend::addLocalCalendar(const QString &name, const QColor &color)
+{
+    return m_engine->addLocalCalendar(name, color);
+}
+
+QString Backend::renameLocalCalendar(const QString &id, const QString &name)
+{
+    return m_engine->renameLocalCalendar(id, name);
+}
+
+void Backend::removeLocalCalendar(const QString &id)
+{
+    m_engine->removeLocalCalendar(id);
+}
+
+QColor Backend::unusedColor() const
+{
+    return m_engine->unusedColor();
+}
+
+int Backend::eventCount(const QString &calendarId) const
+{
+    return m_engine->eventCount(calendarId);
 }
 
 void Backend::sync()
